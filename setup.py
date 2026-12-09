@@ -20,5 +20,5 @@ setup(
     maintainer_email='dami@example.com',
     description='Neural object follower',
     license='MIT',
-    entry_points={'console_scripts': []},
+    entry_points={'console_scripts': ['hsv_follower = follower_bot.hsv_follower:main']},
 )
