@@ -1,3 +1,6 @@
 __pycache__/
 *.pyc
 dataset/
+dataset*/
+*.tar.gz
+__pycache__/
