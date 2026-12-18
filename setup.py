@@ -13,6 +13,7 @@ setup(
         ('share/' + package_name, ['package.xml']),
         (os.path.join('share', package_name, 'launch'), glob('launch/*.py')),
         (os.path.join('share', package_name, 'worlds'), glob('worlds/*.sdf')),
+        (os.path.join('share', package_name, 'models'), glob('models/*.pt')),
     ],
     install_requires=['setuptools'],
     zip_safe=True,
@@ -20,5 +21,8 @@ setup(
     maintainer_email='dami@example.com',
     description='Neural object follower',
     license='MIT',
-    entry_points={'console_scripts': ['hsv_follower = follower_bot.hsv_follower:main']},
+    entry_points={'console_scripts': [
+        'hsv_follower = follower_bot.hsv_follower:main',
+        'nn_follower = follower_bot.nn_follower:main',
+    ]},
 )
