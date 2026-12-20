@@ -37,6 +37,7 @@ class Run(Node):
     def __init__(self):
         super().__init__('episode_runner')
         self.clock, self.t0, self.recording, self.rows = None, None, False, []
+        self.last_wall, self.target, self.lag = 0.0, (0.0, 0.0), float('nan')
         be = lambda depth: QoSProfile(depth=depth, reliability=ReliabilityPolicy.BEST_EFFORT)
         self.create_subscription(Clock, '/clock', self.on_clock, be(5))
         self.create_subscription(TFMessage, '/world/follow_world/dynamic_pose/info', self.on_pose, be(200))
@@ -45,6 +46,8 @@ class Run(Node):
         self.clock = m.clock.sec + m.clock.nanosec * 1e-9
 
     def on_pose(self, m):
+        now = time.perf_counter()
+        gap, self.last_wall = now - self.last_wall, now
         if not self.recording or self.clock is None:
             return
         d = {t.child_frame_id: t.transform for t in m.transforms}
@@ -52,7 +55,10 @@ class Run(Node):
         if f is None or b is None:
             return
         if self.t0 is None:
+            if gap < 0.008 or math.hypot(b.translation.x - self.target[0], b.translation.y - self.target[1]) > 0.02:
+                return      # still draining old queued messages
             self.t0 = self.clock
+            self.lag = math.hypot(f.translation.x, f.translation.y)
         q = f.rotation
         yaw = math.atan2(2 * (q.w * q.z + q.x * q.y), 1 - 2 * (q.y * q.y + q.z * q.z))
         fx, fy = f.translation.x, f.translation.y
@@ -67,8 +73,9 @@ def episode(node, seed, T, stem, follower):
     d0, b0 = rng.uniform(1.0, 3.0), rng.uniform(-25.0, 25.0)
     bx = CAM + d0 * math.cos(math.radians(b0))
     by = d0 * math.sin(math.radians(b0))
-    node.rows.clear(); node.t0 = None; node.recording = False
+    node.rows.clear(); node.t0 = None; node.recording = False; node.target = (bx, by); node.lag = float('nan')
     place(bx, by)
+    node.last_wall = time.perf_counter()
     node.recording = True
     wall0 = time.time()
     while rclpy.ok():
@@ -108,7 +115,7 @@ def episode(node, seed, T, stem, follower):
              len(R), T / wall, '' if reset_ok else '  !RESET'))
     return [follower, seed, round(d0, 3), round(b0, 2), round(dist[-1], 4), round(bear[-1], 3),
             int(success), int(loss), round(disp, 4), round(track, 3), round(t_settle, 2),
-            len(R), round(T / wall, 3), int(reset_ok)]
+            len(R), round(T / wall, 3), int(reset_ok), round(node.lag, 4)]
 
 
 def main():
@@ -131,7 +138,7 @@ def main():
     w = csv.writer(f)
     if new:
         w.writerow(['follower', 'seed', 'd0', 'b0', 'final_d', 'final_b', 'success', 'loss', 'disp',
-                    'track_deg', 't_settle', 'rows', 'rtf', 'reset_ok'])
+                    'track_deg', 't_settle', 'rows', 'rtf', 'reset_ok', 'lag'])
     n = k = 0
     for seed in a.seeds:
         row = episode(node, seed, a.T, os.path.splitext(out)[0], a.follower)

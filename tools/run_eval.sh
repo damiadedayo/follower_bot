@@ -8,8 +8,8 @@ mkdir -p ~/runs
 if pgrep -f "lib/follower_bot/(hsv|nn)_follower" > /dev/null; then
     echo "ABORT: a follower node is already running:"; pgrep -fa "lib/follower_bot/(hsv|nn)_follower"; exit 1
 fi
-if [ -f ~/runs/eval.csv ] && grep -q "^$F," ~/runs/eval.csv; then
-    echo "ABORT: ~/runs/eval.csv already has $F rows"; exit 1
+if [ -f ~/runs/${OUT:-eval}.csv ] && grep -q "^$F," ~/runs/${OUT:-eval}.csv; then
+    echo "ABORT: ~/runs/${OUT:-eval}.csv already has $F rows"; exit 1
 fi
 if pgrep -f "ign gazebo|parameter_bridge" > /dev/null; then echo "ABORT: sim processes still running"; exit 1; fi
 cd ~/ros2_ws/src/follower_bot
@@ -27,10 +27,11 @@ echo "node up after ~$i s"
 P=$(ros2 topic info /cmd_vel | grep -i "publisher count" | awk '{print $3}')
 echo "cmd_vel publishers: $P (must be 1)"
 if [ "$P" = 1 ]; then
-    python3 tools/episode.py --follower $F --seeds $(seq 0 29) --T 40 --out ~/runs/eval.csv
+    python3 tools/episode.py --follower $F --seeds $(seq 0 29) --T 40 --out ~/runs/${OUT:-eval}.csv
 else
     echo "ABORT: not running episodes"
 fi
 kill $NODE; pkill -f "lib/follower_bot/${F}_follower"; kill $SIM; sleep 4
 pkill -f "ign gazebo"; pkill -f parameter_bridge; sleep 4
+pkill -9 -f "ign gazebo"; pkill -9 -f parameter_bridge; sleep 2
 echo "done $F"

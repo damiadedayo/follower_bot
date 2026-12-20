@@ -7,7 +7,7 @@ def wilson(k, n, z=1.96):
     den = 1 + z * z / n
     c = (p + z * z / (2 * n)) / den
     h = z * math.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / den
-    return c - h, c + h
+    return max(0.0, c - h), min(1.0, c + h)
 
 
 path = os.path.expanduser(sys.argv[1] if len(sys.argv) > 1 else '~/runs/eval.csv')
