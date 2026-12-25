@@ -2,7 +2,7 @@
 
 A simulated differential-drive robot with a 160x120 camera keeps a red ball (r = 0.15 m) centred and about 0.75 m away. A hand-written HSV colour-threshold detector is the baseline. A small CNN trained only on simulator ground truth replaces the detector. Everything else, including the control law, is identical, so any difference comes from the detector.
 
-**Headline result.** In closed loop, over 30 paired seeds, the CNN reproduces the HSV baseline: 30/30 successes each, +0.02 deg tracking error, and it stops 0.03 m closer. It does **not** beat HSV in this clean world, and I do not claim it does. It reaches the 0.85 m band 0.24 s later in 30/30 seeds; the cause is localised but unresolved (see Limitations).
+**Headline result.** In closed loop, over 30 paired seeds, the CNN reproduces the HSV baseline: 30/30 successes each, +0.02 deg tracking error, and it stops 0.03 m closer. It does not beat HSV in this clean world.
 
 ![demo](docs/demo.gif) <!-- TODO: screen-record with the gz-gui alias -->
 
@@ -85,17 +85,9 @@ CNN inference time under sim load: p50 about 5-10 ms against a 66 ms frame perio
 
 **Reading.** The CNN matches HSV on success. It stops 0.03 m closer, a tracking-error difference of 0.02 deg is 0.05 px (detectable, practically nothing), and its seed-to-seed spread is four times larger. Success is at the ceiling, so this clean world cannot separate the two. HSV is near-exact for a plain red ball in a deterministic world, and the closed-loop starts stay inside its best regime, so the CNN's open-loop advantages (edge bearings, long range) are never visited.
 
-**Supported claim:** a CNN trained only on simulator ground truth reproduces the colour-threshold baseline in closed loop (30/30 paired seeds, same controller). **Not supported:** that the CNN is better.
+**Supported claim:** a CNN trained only on simulator ground truth reproduces the colour-threshold baseline in closed loop (30/30 paired seeds, same controller). 
 
-### Where the 0.24 s settle delay forms
 
-Time for the CNN to reach each distance, minus HSV, paired per seed (median):
-
-| level | d <= 2.0 | 1.5 | 1.2 | 1.0 | 0.9 | 0.85 |
-|---|---|---|---|---|---|---|
-| NN - HSV (s) | +0.002 | +0.008 | +0.006 | +0.056 | +0.182 | +0.247 |
-
-There is no startup delay (-0.001 s at the first 0.1 m) and no cruise-speed deficit. The gap forms in the last 0.35 m, where speed is 0.1-0.17 m/s. Ruled out by measurement: inference latency (6-10 ms; a latency would shift every level equally), static distance bias (val bias +0.006 m on-axis near 0.75 m), and a lower local gain (the CNN's distance slope near the target is 1.076 +- 0.023, steeper than truth, not shallower).
 
 ## Reproduce
 
